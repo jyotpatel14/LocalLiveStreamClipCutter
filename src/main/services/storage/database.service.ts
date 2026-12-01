@@ -24,7 +24,22 @@ export class DatabaseService {
   async init(): Promise<void> {
     if (this.db) return;
 
-    this.SQL = await initSqlJs();
+    this.SQL = await initSqlJs({
+      locateFile: (file: string) => {
+        const candidates = [
+          path.join(__dirname, file),
+          path.join(process.cwd(), 'node_modules/sql.js/dist', file),
+          path.join(process.resourcesPath || '', 'app.asar.unpacked/node_modules/sql.js/dist', file),
+          path.join(process.resourcesPath || '', 'app.asar/node_modules/sql.js/dist', file),
+        ];
+        for (const candidate of candidates) {
+          if (fs.existsSync(candidate)) {
+            return candidate;
+          }
+        }
+        return file;
+      },
+    });
 
     if (fs.existsSync(this.dbPath)) {
       try {

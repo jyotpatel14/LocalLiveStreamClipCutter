@@ -24,21 +24,26 @@ export const AboutView: React.FC = () => {
 
       <div className="flex-1 overflow-y-auto p-8 max-w-4xl mx-auto w-full space-y-6">
         {/* App Card */}
-        <div className="p-6 bg-dark-850 rounded-2xl border border-dark-800 flex items-center gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-600 to-rose-400 flex items-center justify-center shadow-xl shadow-brand-600/30 shrink-0">
-            <Film className="w-8 h-8 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center gap-3">
-              <h2 className="text-lg font-bold text-white">YouTube Clips Cutter</h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/30 text-[10px] font-bold">
-                v1.0.0 Stable
-              </span>
+        <div className="p-6 bg-dark-850 rounded-2xl border border-dark-800 flex items-center justify-between gap-5">
+          <div className="flex items-center gap-5">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-600 to-rose-400 flex items-center justify-center shadow-xl shadow-brand-600/30 shrink-0">
+              <Film className="w-8 h-8 text-white" />
             </div>
-            <p className="text-xs text-gray-400 mt-1 max-w-lg leading-relaxed">
-              Professional desktop clipping workstation designed for extracting high-precision,
-              original-quality video clips directly from YouTube URLs using hardware GPU acceleration.
-            </p>
+            <div>
+              <div className="flex items-center gap-3">
+                <h2 className="text-lg font-bold text-white">YouTube Clips Cutter</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/30 text-[10px] font-bold">
+                  Version 1.0.0
+                </span>
+              </div>
+              <p className="text-xs text-gray-400 mt-1 max-w-lg leading-relaxed">
+                Professional desktop clipping workstation designed for extracting high-precision,
+                original-quality video clips directly from YouTube URLs using hardware GPU acceleration.
+              </p>
+              <p className="text-xs text-gray-300 mt-2 font-medium">
+                Developed by <span className="text-white font-semibold">Jyot Patel</span> in India
+              </p>
+            </div>
           </div>
         </div>
 

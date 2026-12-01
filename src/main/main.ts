@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from 'electron';
 import path from 'path';
+import fs from 'fs';
 import { YouTubeService } from './services/youtube/youtube.service';
 import { GpuDetectionService } from './services/hardware/gpu-detection.service';
 import { FFprobeService } from './services/video/ffprobe.service';
@@ -12,13 +13,22 @@ import { registerIpcHandlers } from './ipc/ipc-handler';
 let mainWindow: BrowserWindow | null = null;
 
 async function createWindow() {
+  const iconCandidates = [
+    path.join(process.cwd(), 'build/icon.png'),
+    path.join(__dirname, '../../build/icon.png'),
+    path.join(process.resourcesPath || '', 'build/icon.png'),
+  ];
+  const windowIcon = iconCandidates.find((p) => fs.existsSync(p));
+
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
     minWidth: 1100,
     minHeight: 700,
     backgroundColor: '#07090e',
-    title: 'YouTube Clips Cutter',
+    title: `YouTube Clips Cutter v${app.getVersion() || '1.0.0'}`,
+    autoHideMenuBar: true,
+    ...(windowIcon ? { icon: windowIcon } : {}),
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
       contextIsolation: true,

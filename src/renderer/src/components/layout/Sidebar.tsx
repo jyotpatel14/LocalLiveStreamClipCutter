@@ -36,7 +36,12 @@ export const Sidebar: React.FC = () => {
             <Film className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="font-bold text-sm tracking-wide text-white">YT CLIPS CUTTER</h1>
+            <div className="flex items-center gap-1.5">
+              <h1 className="font-bold text-sm tracking-wide text-white">YT CLIPS CUTTER</h1>
+              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30">
+                v1.0.0
+              </span>
+            </div>
             <p className="text-[10px] text-gray-400 font-medium tracking-wider uppercase">
               GPU Accelerated
             </p>
@@ -78,26 +83,37 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Hardware Status Widget at Bottom */}
-      <div className="p-4 border-t border-dark-800/80 bg-dark-900/60 m-3 rounded-2xl border">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <Cpu className="w-3.5 h-3.5 text-accent-emerald" />
-            <span className="text-[11px] font-semibold text-gray-300">GPU Acceleration</span>
+      <div className="m-3 space-y-2.5">
+        <div className="p-4 border-t border-dark-800/80 bg-dark-900/60 rounded-2xl border">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Cpu className="w-3.5 h-3.5 text-accent-emerald" />
+              <span className="text-[11px] font-semibold text-gray-300">GPU Acceleration</span>
+            </div>
+            <span className="flex h-2 w-2 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
           </div>
-          <span className="flex h-2 w-2 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
+          <p className="text-[11px] font-medium text-gray-200 truncate">
+            {hardwareInfo?.gpuName || 'Detecting GPU...'}
+          </p>
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-dark-800 text-[10px] text-gray-400">
+            <div className="flex items-center gap-1">
+              <Zap className="w-3 h-3 text-amber-400" />
+              <span>{hardwareInfo?.supportsH264Nvenc ? 'NVENC Active' : 'Active Engine'}</span>
+            </div>
+            <span>{hardwareInfo?.gpuMemoryMb ? `${(hardwareInfo.gpuMemoryMb / 1024).toFixed(0)} GB VRAM` : 'Hardware'}</span>
+          </div>
         </div>
-        <p className="text-[11px] font-medium text-gray-200 truncate">
-          {hardwareInfo?.gpuName || 'Detecting GPU...'}
-        </p>
-        <div className="flex items-center justify-between mt-2 pt-2 border-t border-dark-800 text-[10px] text-gray-400">
-          <div className="flex items-center gap-1">
-            <Zap className="w-3 h-3 text-amber-400" />
-            <span>{hardwareInfo?.supportsH264Nvenc ? 'NVENC Active' : 'Active Engine'}</span>
-          </div>
-          <span>{hardwareInfo?.gpuMemoryMb ? `${(hardwareInfo.gpuMemoryMb / 1024).toFixed(0)} GB VRAM` : 'Hardware'}</span>
+
+        <div className="px-2 pb-1 text-center space-y-0.5">
+          <p className="text-[10px] font-medium text-gray-400">
+            Version 1.0.0
+          </p>
+          <p className="text-[10px] text-gray-500">
+            Developed by <span className="text-gray-300 font-semibold">Jyot Patel</span> in India
+          </p>
         </div>
       </div>
     </aside>

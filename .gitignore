@@ -7,7 +7,6 @@ dist-electron/
 dist-renderer/
 out/
 release/
-build/
 *.tsbuildinfo
 
 # Local bundled native binaries (e.g. yt-dlp.exe, ffmpeg.exe)

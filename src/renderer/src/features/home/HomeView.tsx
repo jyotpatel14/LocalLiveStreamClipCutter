@@ -231,8 +231,12 @@ export const HomeView: React.FC = () => {
       </div>
 
       {/* Footer Info */}
-      <footer className="py-4 border-t border-dark-800/80 text-center text-[11px] text-gray-400 bg-dark-950/40">
-        Extracts only the selected clip locally. Respects copyright, terms of service, and access controls.
+      <footer className="py-4 px-8 border-t border-dark-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-gray-400 bg-dark-950/40">
+        <span>Extracts only the selected clip locally. Respects copyright, terms of service, and access controls.</span>
+        <span className="text-gray-400 shrink-0">
+          <span className="text-brand-400 font-semibold">v1.0.0</span> • Developed by{' '}
+          <span className="text-gray-200 font-semibold">Jyot Patel</span> in India
+        </span>
       </footer>
     </div>
   );
