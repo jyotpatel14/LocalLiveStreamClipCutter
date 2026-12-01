@@ -1,0 +1,68 @@
+# Dependencies
+node_modules/
+
+# Build & distribution outputs
+dist/
+dist-electron/
+dist-renderer/
+out/
+release/
+build/
+*.tsbuildinfo
+
+# Local bundled native binaries (e.g. yt-dlp.exe, ffmpeg.exe)
+bin/*.exe
+bin/*.dll
+bin/yt-dlp*
+bin/ffmpeg*
+bin/ffprobe*
+
+# Local SQLite databases & user data
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+
+# Exported, temporary & test media files
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.avi
+*.m4a
+*.mp3
+*.aac
+*.opus
+*.wav
+*.part
+*.ytdl
+scratch_*
+tmp/
+temp/
+
+# Logs, caches & test coverage
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vite/
+.cache/
+.eslintcache
+coverage/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
