@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, session } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { YouTubeService } from './services/youtube/youtube.service';
@@ -8,9 +8,14 @@ import { ThumbnailService } from './services/video/thumbnail.service';
 import { DatabaseService } from './services/storage/database.service';
 import { SettingsService } from './services/storage/settings.service';
 import { ExportService } from './services/export/export.service';
+import { ExportQueueService } from './services/export/export-queue.service';
+import { PythonServiceManager } from './services/ai/python-service-manager.service';
+import { AnalysisJobManager } from './services/ai/analysis-job-manager.service';
+import { YouTubePublishService } from './services/youtube/youtube-publish.service';
 import { registerIpcHandlers } from './ipc/ipc-handler';
 
 let mainWindow: BrowserWindow | null = null;
+let pythonServiceManager: PythonServiceManager | null = null;
 
 async function createWindow() {
   const iconCandidates = [
@@ -39,6 +44,22 @@ async function createWindow() {
     show: false,
   });
 
+  // Ensure YouTube IFrame Embeds receive a valid Referer header when loaded from file:// (prevents Error 153)
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['*://*.youtube.com/*', '*://*.youtube-nocookie.com/*', '*://*.googlevideo.com/*'] },
+    (details, callback) => {
+      const headers = { ...details.requestHeaders };
+      const ref = headers['Referer'] || headers['referer'] || '';
+      if (!ref || ref.startsWith('file://')) {
+        headers['Referer'] = 'https://www.youtube.com/';
+      }
+      if (!headers['Origin'] || headers['Origin'] === 'null' || headers['Origin'].startsWith('file://')) {
+        headers['Origin'] = 'https://www.youtube.com';
+      }
+      callback({ requestHeaders: headers });
+    }
+  );
+
   // Smooth window show
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
@@ -52,6 +73,19 @@ async function createWindow() {
   const dbService = new DatabaseService();
   const settingsService = new SettingsService();
   const exportService = new ExportService(youtubeService, gpuService, ffprobeService);
+  const exportQueueService = new ExportQueueService(exportService, dbService, settingsService);
+  pythonServiceManager = new PythonServiceManager(settingsService, youtubeService.getYtDlpPath());
+  const analysisJobManager = new AnalysisJobManager(
+    pythonServiceManager,
+    dbService,
+    settingsService,
+    youtubeService
+  );
+  const youtubePublishService = new YouTubePublishService(
+    settingsService,
+    dbService,
+    exportQueueService
+  );
 
   // Initialize SQLite
   await dbService.init();
@@ -65,7 +99,13 @@ async function createWindow() {
     thumbnailService,
     dbService,
     settingsService,
-    exportService
+    exportService,
+    {
+      pythonMgr: pythonServiceManager,
+      analysisMgr: analysisJobManager,
+      exportQueue: exportQueueService,
+      youtubePublish: youtubePublishService,
+    }
   );
 
   // Load URL
@@ -87,7 +127,12 @@ async function createWindow() {
 
 app.whenReady().then(createWindow);
 
+app.on('before-quit', () => {
+  pythonServiceManager?.stop();
+});
+
 app.on('window-all-closed', () => {
+  pythonServiceManager?.stop();
   if (process.platform !== 'darwin') {
     app.quit();
   }

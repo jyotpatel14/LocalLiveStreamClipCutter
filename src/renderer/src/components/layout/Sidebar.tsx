@@ -8,11 +8,30 @@ import {
   Info,
   Cpu,
   Zap,
+  Sparkles,
+  ListVideo,
+  FileText,
 } from 'lucide-react';
 import { useAppStore } from '../../stores/useAppStore';
 
 export const Sidebar: React.FC = () => {
-  const { activeTab, setActiveTab, videoMetadata, hardwareInfo } = useAppStore();
+  const {
+    activeTab,
+    setActiveTab,
+    videoMetadata,
+    hardwareInfo,
+    analysisProgress,
+    analysisCandidates,
+    analysisJobs,
+    exportQueue,
+  } = useAppStore();
+
+  const discoveryBadge =
+    analysisProgress?.status === 'running'
+      ? `${analysisProgress.overallProgress}%`
+      : analysisCandidates.length > 0
+      ? `${analysisCandidates.length}`
+      : undefined;
 
   const navItems = [
     { id: 'home' as const, label: 'Home', icon: Home },
@@ -21,6 +40,24 @@ export const Sidebar: React.FC = () => {
       label: 'Clip Editor',
       icon: Scissors,
       badge: videoMetadata ? 'Active' : undefined,
+    },
+    {
+      id: 'discovery' as const,
+      label: 'AI Highlights',
+      icon: Sparkles,
+      badge: discoveryBadge,
+    },
+    {
+      id: 'analysis_history' as const,
+      label: 'Analysis History',
+      icon: FileText,
+      badge: analysisJobs.length > 0 ? `${analysisJobs.length}` : undefined,
+    },
+    {
+      id: 'queue' as const,
+      label: 'Export & Publish',
+      icon: ListVideo,
+      badge: exportQueue.length > 0 ? `${exportQueue.length}` : undefined,
     },
     { id: 'history' as const, label: 'Export History', icon: Clock },
     { id: 'settings' as const, label: 'Settings', icon: Settings },

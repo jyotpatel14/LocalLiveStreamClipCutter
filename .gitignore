@@ -56,6 +56,15 @@ coverage/
 .env.local
 .env.*.local
 
+# Python local AI virtual environment, caches, and workspace data
+python_service/.venv/
+python_service/**/__pycache__/
+**/__pycache__/
+.pytest_cache/
+.ai_workspace/
+.data/
+youtube_oauth_tokens.json
+
 # OS & Editor files
 .DS_Store
 Thumbs.db

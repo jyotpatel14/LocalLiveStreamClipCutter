@@ -9,13 +9,34 @@ import {
   ExportMode,
   ExportContainer,
   TimelineThumbnail,
+  AiServiceHealth,
+  AnalysisJobSummary,
+  AnalysisProgressEvent,
+  HighlightCandidate,
+  SpeakerProfile,
+  TranscriptSegment,
+  AudioEventRecord,
+  ExportQueueItem,
+  YouTubeChannelInfo,
+  YouTubePlaylistInfo,
+  YouTubeUploadRecord,
 } from '../../../shared/types';
 import { DEFAULT_SETTINGS } from '../../../shared/constants';
 
+export type AppTab =
+  | 'home'
+  | 'editor'
+  | 'discovery'
+  | 'analysis_history'
+  | 'queue'
+  | 'history'
+  | 'settings'
+  | 'about';
+
 interface AppState {
   // Navigation
-  activeTab: 'home' | 'editor' | 'history' | 'settings' | 'about';
-  setActiveTab: (tab: 'home' | 'editor' | 'history' | 'settings' | 'about') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
 
   // Video data
   inputUrl: string;
@@ -91,6 +112,60 @@ interface AppState {
   loadHistory: () => Promise<void>;
   deleteHistoryItem: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
+
+  // Local AI Health & Highlight Discovery
+  aiHealth: AiServiceHealth | null;
+  fetchAiHealth: () => Promise<void>;
+  startAiService: () => Promise<void>;
+  analysisJobs: AnalysisJobSummary[];
+  activeAnalysisJobId: string | null;
+  analysisProgress: AnalysisProgressEvent | null;
+  analysisCandidates: HighlightCandidate[];
+  analysisSpeakers: SpeakerProfile[];
+  analysisTranscript: TranscriptSegment[];
+  analysisAudioEvents: AudioEventRecord[];
+  analysisError: string | null;
+  isStartingAnalysis: boolean;
+  loadAnalysisJobs: () => Promise<void>;
+  selectAnalysisJob: (jobId: string) => Promise<void>;
+  deleteAnalysisJob: (jobId: string) => Promise<void>;
+  startAnalysis: (payload: {
+    videoUrl: string;
+    localMediaPath?: string;
+    userPrompt?: string;
+    languageHint?: 'auto' | 'en' | 'hi' | 'gu';
+  }) => Promise<void>;
+  pauseAnalysis: () => Promise<void>;
+  resumeAnalysis: () => Promise<void>;
+  cancelAnalysis: () => Promise<void>;
+  retryAnalysisStage: (stageId?: string) => Promise<void>;
+  renameSpeaker: (speakerId: string, displayName: string) => Promise<void>;
+
+  // Persistent Export Queue
+  exportQueue: ExportQueueItem[];
+  selectedQueueItemId: string | null;
+  setSelectedQueueItemId: (id: string | null) => void;
+  loadExportQueue: () => Promise<void>;
+  addToExportQueue: (input: any) => Promise<ExportQueueItem>;
+  updateQueueItem: (id: string, patch: Partial<ExportQueueItem>) => Promise<void>;
+  removeFromExportQueue: (id: string) => Promise<void>;
+  reorderExportQueue: (orderedIds: string[]) => Promise<void>;
+  exportQueueOne: (id: string) => Promise<void>;
+  exportQueueAll: () => Promise<void>;
+  pauseExportQueue: () => Promise<void>;
+  resumeExportQueue: () => Promise<void>;
+  retryExportQueueItem: (id: string) => Promise<void>;
+
+  // YouTube OAuth & Publishing
+  ytConnected: boolean;
+  ytClientIdConfigured: boolean;
+  ytChannels: YouTubeChannelInfo[];
+  ytPlaylists: YouTubePlaylistInfo[];
+  ytUploadProgress: Record<string, YouTubeUploadRecord>;
+  loadYouTubeStatus: () => Promise<void>;
+  connectYouTube: (clientId?: string, clientSecret?: string) => Promise<void>;
+  disconnectYouTube: () => Promise<void>;
+  loadYouTubePlaylists: () => Promise<void>;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -387,5 +462,234 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (err) {
       console.error('Failed to clear history:', err);
     }
+  },
+
+  // Local AI Health & Highlight Discovery
+  aiHealth: null,
+  fetchAiHealth: async () => {
+    try {
+      const health = await window.electronAPI.getAiHealth();
+      set({ aiHealth: health });
+    } catch (err) {
+      console.warn('Failed checking AI health:', err);
+    }
+  },
+  startAiService: async () => {
+    try {
+      const res = await window.electronAPI.startAiService();
+      set({ aiHealth: res.health });
+    } catch (err: any) {
+      set({ analysisError: err.message || 'Failed to start local Python AI service' });
+    }
+  },
+  analysisJobs: [],
+  activeAnalysisJobId: null,
+  analysisProgress: null,
+  analysisCandidates: [],
+  analysisSpeakers: [],
+  analysisTranscript: [],
+  analysisAudioEvents: [],
+  analysisError: null,
+  isStartingAnalysis: false,
+  loadAnalysisJobs: async () => {
+    try {
+      const jobs = await window.electronAPI.listAnalysisJobs();
+      set({ analysisJobs: jobs });
+      if (!get().activeAnalysisJobId && jobs.length > 0) {
+        await get().selectAnalysisJob(jobs[0].jobId);
+      }
+    } catch (err) {
+      console.warn('Failed loading analysis jobs:', err);
+    }
+  },
+  selectAnalysisJob: async (jobId: string) => {
+    try {
+      const details = await window.electronAPI.getAnalysisJob(jobId);
+      let transcript: TranscriptSegment[] = details.transcript || [];
+      if (transcript.length === 0) {
+        try {
+          const tr = await window.electronAPI.getTranscript(jobId);
+          transcript = tr.segments || [];
+        } catch {}
+      }
+      set({
+        activeAnalysisJobId: jobId,
+        analysisProgress: details.progress || null,
+        analysisCandidates: details.candidates || [],
+        analysisSpeakers: details.speakers || [],
+        analysisTranscript: transcript,
+        analysisAudioEvents: details.audio_events || [],
+        analysisError: details.job?.error || null,
+      });
+    } catch (err: any) {
+      set({ analysisError: err.message || 'Failed loading analysis job' });
+    }
+  },
+  deleteAnalysisJob: async (jobId: string) => {
+    await window.electronAPI.deleteAnalysisJob(jobId);
+    const remaining = get().analysisJobs.filter((j) => j.jobId !== jobId);
+    set({
+      analysisJobs: remaining,
+      ...(get().activeAnalysisJobId === jobId
+        ? {
+            activeAnalysisJobId: remaining[0]?.jobId || null,
+            analysisProgress: null,
+            analysisCandidates: [],
+            analysisSpeakers: [],
+            analysisTranscript: [],
+            analysisAudioEvents: [],
+          }
+        : {}),
+    });
+    if (remaining[0]?.jobId && get().activeAnalysisJobId === remaining[0].jobId) {
+      await get().selectAnalysisJob(remaining[0].jobId);
+    }
+  },
+  startAnalysis: async (payload) => {
+    set({ isStartingAnalysis: true, analysisError: null });
+    try {
+      const res = await window.electronAPI.startAnalysis(payload);
+      set({
+        isStartingAnalysis: false,
+        activeAnalysisJobId: res.jobId,
+        analysisProgress: res.progress,
+        analysisCandidates: [],
+        analysisSpeakers: [],
+        analysisTranscript: [],
+        analysisAudioEvents: [],
+      });
+      await get().loadAnalysisJobs();
+    } catch (err: any) {
+      set({
+        isStartingAnalysis: false,
+        analysisError: err.message || 'Failed to start livestream analysis',
+      });
+    }
+  },
+  pauseAnalysis: async () => {
+    const { activeAnalysisJobId } = get();
+    if (activeAnalysisJobId) {
+      await window.electronAPI.pauseAnalysis(activeAnalysisJobId);
+    }
+  },
+  resumeAnalysis: async () => {
+    const { activeAnalysisJobId } = get();
+    if (activeAnalysisJobId) {
+      const progress = await window.electronAPI.resumeAnalysis(activeAnalysisJobId);
+      set({ analysisProgress: progress, analysisError: null });
+    }
+  },
+  cancelAnalysis: async () => {
+    const { activeAnalysisJobId } = get();
+    if (activeAnalysisJobId) {
+      await window.electronAPI.cancelAnalysis(activeAnalysisJobId);
+    }
+  },
+  retryAnalysisStage: async (stageId?: string) => {
+    const { activeAnalysisJobId } = get();
+    if (activeAnalysisJobId) {
+      const progress = await window.electronAPI.retryAnalysisStage(activeAnalysisJobId, stageId);
+      set({ analysisProgress: progress, analysisError: null });
+    }
+  },
+  renameSpeaker: async (speakerId: string, displayName: string) => {
+    const { activeAnalysisJobId } = get();
+    if (!activeAnalysisJobId) return;
+    const updated = await window.electronAPI.renameSpeaker(activeAnalysisJobId, speakerId, displayName);
+    set((state) => ({
+      analysisSpeakers: state.analysisSpeakers.map((s) => (s.id === speakerId ? updated : s)),
+    }));
+    await get().selectAnalysisJob(activeAnalysisJobId);
+  },
+
+  // Persistent Export Queue
+  exportQueue: [],
+  selectedQueueItemId: null,
+  setSelectedQueueItemId: (id) => set({ selectedQueueItemId: id }),
+  loadExportQueue: async () => {
+    try {
+      const items = await window.electronAPI.listExportQueue();
+      set((state) => ({
+        exportQueue: items,
+        selectedQueueItemId:
+          state.selectedQueueItemId && items.some((i: ExportQueueItem) => i.id === state.selectedQueueItemId)
+            ? state.selectedQueueItemId
+            : items[0]?.id || null,
+      }));
+    } catch (err) {
+      console.warn('Failed loading export queue:', err);
+    }
+  },
+  addToExportQueue: async (input) => {
+    const item = await window.electronAPI.addToExportQueue(input);
+    await get().loadExportQueue();
+    set({ selectedQueueItemId: item.id });
+    return item;
+  },
+  updateQueueItem: async (id, patch) => {
+    await window.electronAPI.updateQueueItem(id, patch);
+    await get().loadExportQueue();
+  },
+  removeFromExportQueue: async (id) => {
+    await window.electronAPI.removeFromExportQueue(id);
+    await get().loadExportQueue();
+  },
+  reorderExportQueue: async (orderedIds) => {
+    const items = await window.electronAPI.reorderExportQueue(orderedIds);
+    set({ exportQueue: items });
+  },
+  exportQueueOne: async (id) => {
+    await window.electronAPI.exportQueueOne(id);
+    await get().loadExportQueue();
+    await get().loadHistory();
+  },
+  exportQueueAll: async () => {
+    await window.electronAPI.exportQueueAll();
+    await get().loadExportQueue();
+    await get().loadHistory();
+  },
+  pauseExportQueue: async () => {
+    await window.electronAPI.pauseExportQueue();
+  },
+  resumeExportQueue: async () => {
+    await window.electronAPI.resumeExportQueue();
+    await get().loadExportQueue();
+  },
+  retryExportQueueItem: async (id) => {
+    await window.electronAPI.retryExportQueueItem(id);
+    await get().loadExportQueue();
+    await get().loadHistory();
+  },
+
+  // YouTube OAuth & Publishing
+  ytConnected: false,
+  ytClientIdConfigured: false,
+  ytChannels: [],
+  ytPlaylists: [],
+  ytUploadProgress: {},
+  loadYouTubeStatus: async () => {
+    try {
+      const status = await window.electronAPI.getYouTubeOAuthStatus();
+      set({
+        ytConnected: status.connected,
+        ytClientIdConfigured: status.clientIdConfigured,
+        ytChannels: status.channels,
+      });
+    } catch {}
+  },
+  connectYouTube: async (clientId?: string, clientSecret?: string) => {
+    const res = await window.electronAPI.connectYouTubeOAuth(clientId, clientSecret);
+    set({ ytConnected: res.connected, ytChannels: res.channels });
+    await get().loadYouTubePlaylists();
+  },
+  disconnectYouTube: async () => {
+    await window.electronAPI.disconnectYouTubeOAuth();
+    set({ ytConnected: false, ytChannels: [], ytPlaylists: [] });
+  },
+  loadYouTubePlaylists: async () => {
+    try {
+      const lists = await window.electronAPI.listYouTubePlaylists();
+      set({ ytPlaylists: lists });
+    } catch {}
   },
 }));
